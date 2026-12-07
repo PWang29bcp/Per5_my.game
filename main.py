@@ -35,6 +35,16 @@ class Game:
         pg.display.set_caption(TITLE)
         self.running = True
         self.playing = True
+        self.room = int()
+        print('self.room = ',self.room)
+        
+        if self.room == 1:
+            self.loadedroom = 'room1.txt'
+        else:
+            self.loadedroom = 'startingroom.txt'
+            self.room = 0
+        
+        
         #promps the program to start running
         self.clock = pg.time.Clock()
 
@@ -51,18 +61,20 @@ class Game:
         self.map = Map(path.join(self.lvl_dir, map))
         #fetc hes the map 
 
-    def new(self):
-        self.load_data('startingroom.txt')
+    def new(self, room):
+        self.load_data(room)
         print(self.map.data)
-        self.all_sprites = pg.sprite.Group()
-        self.all_walls = pg.sprite.Group()
-        self.all_mobs = pg.sprite.Group()
-        self.all_collectables = pg.sprite.Group()
-        self.all_ores = pg.sprite.Group()
-        self.all_particles = pg.sprite.Group()
-        self.all_players = pg.sprite.Group()
-        self.all_gateways = pg.sprite.Group()
-        self.all_aggros = pg.sprite.Group()
+        self.all_sprites = pg.sprite.LayeredUpdates()
+        self.all_walls = pg.sprite.LayeredUpdates()
+        self.all_mobs = pg.sprite.LayeredUpdates()
+        self.all_collectables = pg.sprite.LayeredUpdates()
+        self.all_ores = pg.sprite.LayeredUpdates()
+        self.all_particles = pg.sprite.LayeredUpdates()
+        self.all_players = pg.sprite.LayeredUpdates()
+        self.all_gateways = pg.sprite.LayeredUpdates()
+        self.all_aggros = pg.sprite.LayeredUpdates()
+        self.all_traps = pg.sprite.LayeredUpdates()
+        
         # puts all the sprites in groups so twe can give the groups properties
         for row, tiles in enumerate(self.map.data):
             for col, tile, in enumerate (tiles):
@@ -95,6 +107,10 @@ class Game:
             self.draw()
             self.update()
             #runs all of the programs
+            if self.player.gameover == True:
+                self.playing = False
+            if self.player.transporting == True:
+                self.playing = False
         #lets the program run the game window
 
     def events(self):
@@ -103,6 +119,9 @@ class Game:
                 if self.playing:
                     self.playing = False
                 self.running = False
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_t:
+                    self.player.trapping = True
         #allows you to quit out of the code, everything is an event
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
@@ -131,7 +150,31 @@ class Game:
         self.draw_text(f"Ores: {self.player.ores}",24, WHITE, WIDTH/10, HEIGHT/8)
         # writes some text on the screen that track info
         pg.display.flip()
+    def deathscreen(self):
+        self.screen.fill(BLACK)
+        self.draw_text("GAME OVER", 100, RED, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        pg.display.flip()
+        self.inputwaiting()
+    def loadingscreen(self):
+        self.screen.fill(BLACK)
+        self.draw_text("loading new level", 100, BLUE, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        pg.display.flip()
+        self.inputwaiting()
 
+    def inputwaiting(self):
+        pg.event.wait()
+        waiting = True
+        while waiting:
+            self.clock.tick(FPS)
+            for event in pg.event.get():
+                if event.type == pg.QUIT:
+                    waiting = False
+                    self.quit()
+                if event.type == pg.KEYUP:
+                    waiting = False
+    
 
 if __name__ == "__main__":
     #makes sure the file is the main file
@@ -140,7 +183,14 @@ if __name__ == "__main__":
 
 
 while g.running:
-    g.new()
+    if g.room == 1:
+        g.loadedroom = 'room1.txt'
+    g.new(g.loadedroom)
     g.run()
+    if g.player.gameover == True:
+        g.room = 0
+        g.deathscreen()
+    if g.player.transporting == True:
+        g.loadingscreen()
     #gets the code to start running
     

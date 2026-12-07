@@ -66,6 +66,7 @@ def bounce_with_walls(sprite, group, dir):
 
 class Player(Sprite):
     def __init__(self, game, x, y):
+        self._layer = 5
         #init runs only once at the start
         self.groups = game.all_sprites, game.all_players
         # gets game class into this code
@@ -104,8 +105,24 @@ class Player(Sprite):
         self.ores=0
         self.miningprogress = 0
         self.transporting = False
+        self.trapping = False
+        self.exploding = False
+        self.gameover= False
+        self.dead = False
+        self.gettingkilled = pg.sprite.spritecollide(self, self.game.all_mobs, False)
         #more important variables
 
+
+    def summontrap(self):
+         Spiketrap(self.game, self.pos.x-16, self.pos.y-16)
+         self.trapping = False
+    def explode(self):
+        self.image = self.death_frame
+        self.now = pg.time.get_ticks()
+        self.dying = self.now
+        self.exploding = True
+        self.image.set_colorkey((255,255,255))
+        #instantiates the death animation
     def animate(self):
         # use the time element to get now
         now = pg.time.get_ticks()
@@ -147,8 +164,10 @@ class Player(Sprite):
         transport = pg.sprite.spritecollide(self, self.game.all_gateways, False)
         # checks if player is crossing a transport barrier
         if transport:
-             print('transporting....')   
+             print('transporting....')
+             self.game.room += 1   
              self.transporting = True
+             
         else:
              self.transporting = False         
             #determins if the player is getting transported
@@ -160,10 +179,12 @@ class Player(Sprite):
                             self.spritesheet.get_image(TILESIZE*2,0,TILESIZE,TILESIZE),
                             self.spritesheet.get_image(TILESIZE*3,0,TILESIZE,TILESIZE),]
         #sets where each of the frames for the animation are
+        self.death_frame = self.spritesheet.get_image(TILESIZE*4,0,TILESIZE,TILESIZE)
     def get_keys(self):
-        
         #listen for events specific to keys
         keys = pg.key.get_pressed()
+    
+        
         if keys[pg.K_LEFT] or keys[pg.K_a]:
           
             self.acl.x=-PLAYER_SPEED
@@ -184,9 +205,6 @@ class Player(Sprite):
             
             self.acl.y=PLAYER_SPEED
             #allows the player to go down using the down or s key, is also reverse
-        if keys[pg.K_p]:
-            print('')
-            self.game.mob.explode()
         if keys[pg.K_0]:
             Mob(self.game , self.pos.x, self.pos.y)
         # some testing keys
@@ -199,37 +217,56 @@ class Player(Sprite):
             print('trying to agrro')
     
     def update(self):
-        self.acl = vec (0,0)
-        #sets acceleration to 0
-        collect =  pg.sprite.spritecollide(self, self.game.all_collectables, True)
-        #checks for collision with coins
-        if collect:
-             for i in range (100):
-                 Particle(self.game, collect[0].pos.x, collect[0].pos.y, GREEN)
-             self.coins += 1
-             self.game.pickup_snd.play()
-             #summons particles when the coins are collected
-        self.mining()
-        self.newroom()
-        self.get_keys()
-        #runs a bunch of programs
-        self.acl.x += self.vel.x*PLAYER_FRIC
-        self.acl.y += self.vel.y*PLAYER_FRIC
-        #accounts for friction
-        self.vel.x += self.acl.x
-        self.vel.y += self.acl.y
-        #changes the velocity based on the acceleration
-        
-        # if self.vel.x >= PLAYER_MAX_SPEED:
-        #     self.vel.x = PLAYER_MAX_SPEED
-        #     print('trying to cap speed')
-        # if self.vel.y >= PLAYER_MAX_SPEED:
-        #     self.vel.y = PLAYER_MAX_SPEED
-        #speed cap for player
-        
-        
-        self.animate()
-        #animates the player
+        if self.exploding == True:
+            self.now = pg.time.get_ticks()
+            self.dyingtime = self.now-self.dying
+            if self.dyingtime>1000: 
+                print('im dying!!!!')
+                self.kill()
+                self.gameover = True
+            # makes sure the mob dies after some amount of seconds
+            for i in range (10): 
+                self.explodycolors = ['RED','ORANGE','YELLOW']
+                self.color = r.choice(self.explodycolors)
+                Particle(self.game, self.pos.x, self.pos.y, self.color)
+                #makes particles when the mob dies
+            # also makes sure almost all other programs stop running
+        else:   
+            self.acl = vec (0,0)
+            #sets acceleration to 0
+            collect =  pg.sprite.spritecollide(self, self.game.all_collectables, True)
+            #checks for collision with coins
+            if collect:
+                for i in range (100):
+                    Particle(self.game, collect[0].pos.x, collect[0].pos.y, GREEN)
+                self.coins += 1
+                self.game.pickup_snd.play()
+                #summons particles when the coins are collected
+            self.mining()
+            self.newroom()
+            self.get_keys()
+            
+            if self.trapping == True:
+                self.summontrap()
+            #runs a bunch of programs
+            self.acl.x += self.vel.x*PLAYER_FRIC
+            self.acl.y += self.vel.y*PLAYER_FRIC
+            #accounts for friction
+            self.vel.x += self.acl.x
+            self.vel.y += self.acl.y
+            #changes the velocity based on the acceleration
+            
+            # if self.vel.x >= PLAYER_MAX_SPEED:
+            #     self.vel.x = PLAYER_MAX_SPEED
+            #     print('trying to cap speed')
+            # if self.vel.y >= PLAYER_MAX_SPEED:
+            #     self.vel.y = PLAYER_MAX_SPEED
+            #speed cap for player
+            
+            
+            self.animate()
+            #animates the player
+            self.gettingkilled = pg.sprite.spritecollide(self, self.game.all_mobs, False)
         self.rect.center=self.pos
         #sets the position
 
@@ -259,6 +296,7 @@ class Player(Sprite):
 class Wall(Sprite):
         
         def __init__(self, game, x, y):
+                self._layer = 2
                 #init runs only once at the start
                 self.groups = game.all_sprites, game.all_walls
                 # gets game class into this code
@@ -291,72 +329,82 @@ class Wall(Sprite):
                 # loads the sprite info
         
 class Spiketrap(Sprite):
-        pass
-        # def __init__(self, game, x, y):
-        #         #init runs only once at the start
-        #         self.groups = game.all_sprites, game.all_traps
-        #         # gets game class into this code
-        #         Sprite.__init__(self, self.groups)
-        #         self.game = game
-        #         # sets the game = to game
-        #         self.image = pg.Surface((TILESIZE,TILESIZE))
-        #         # sets the image size to the size of the time
-        #         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        #         self.load_images()
-        #         self.image = self.spritesheet.get_image(0,TILESIZE*2, TILESIZE, TILESIZE)
-        #         #makes the color white
-        #         self.rect = self.image.get_rect()
-        #         #sets the shape to a rectangle
-        #         self.vx, self.vy = 0,0
-        #         self.x = x*TILESIZE
-        #         self.y = y*TILESIZE
-        #         self.rect.x = self.x
-        #         self.rect.y = self.y
-        #         self.image.set_colorkey((255,255,255))
-        #         #removes the white in the image                
-        #         #sets the x and y values
-        #         # sets the size fo the pixel, the color, and the position and velocity
-        #         print('wall initialized...')
-        #         print(self.rect.x)
-        #         print(self.rect.y)
-        #         #prints initialization information
-        # def load_images(self):
-        #         self.idle_frames = [self.spritesheet.get_image(0,TILESIZE*2,TILESIZE, TILESIZE)]
-        
-class Gateway(Sprite):
-        
         def __init__(self, game, x, y):
+                self._layer = 2
                 #init runs only once at the start
-                self.groups = game.all_sprites, game.all_gateways
+                self.groups = game.all_sprites, game.all_traps
                 # gets game class into this code
                 Sprite.__init__(self, self.groups)
                 self.game = game
                 # sets the game = to game
                 self.image = pg.Surface((TILESIZE,TILESIZE))
                 # sets the image size to the size of the time
-                self.image.fill(GREEN)
-                #makes the color green
+                self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+                self.load_images()
+                self.image = self.spritesheet.get_image(0,TILESIZE*4,TILESIZE, TILESIZE)
+                #makes the color white
                 self.rect = self.image.get_rect()
                 #sets the shape to a rectangle
                 self.vx, self.vy = 0,0
-                self.x = x*TILESIZE
-                self.y = y*TILESIZE
+                self.x = x
+                self.y = y
                 self.rect.x = self.x
                 self.rect.y = self.y
-                #sets the x and y values
-                # sets the size fo the pixel, the color, and the position and velocity
                 self.image.set_colorkey((255,255,255))
                 #removes the white in the image                
-                
+                #sets the x and y values
+                # sets the size fo the pixel, the color, and the position and velocity
                 print('wall initialized...')
                 print(self.rect.x)
                 print(self.rect.y)
                 #prints initialization information
+        def load_images(self):
+                self.no_spike = self.spritesheet.get_image(0,TILESIZE*4,TILESIZE, TILESIZE)
+                self.spiked = self.spritesheet.get_image(TILESIZE,TILESIZE*4,TILESIZE, TILESIZE)
+        def update(self):
+            self.killingmob = pg.sprite.spritecollide(self, self.game.all_mobs, False)
+            if self.killingmob:
+                print ('killing mob')
+                self.image = self.spiked
+                self.game.mob.explode()
+                self.image.set_colorkey((255,255,255))
+                 
+        # checks if player is crossing a transport barrier
         
+class Gateway(Sprite) :
+    def __init__(self, game, x, y):
+         #init runs only once at the start
+        self.groups = game.all_sprites, game.all_gateways
+        # gets game class into this code
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        # sets the game = to game
+        self.image = pg.Surface((TILESIZE,TILESIZE))
+        # sets the image size to the size of the time
+        self.image.fill(GREEN)
+        #makes the color green
+        self.rect = self.image.get_rect()
+        #sets the shape to a rectangle
+        self.vx, self.vy = 0,0
+        self.x = x*TILESIZE
+        self.y = y*TILESIZE
+        self.rect.x = self.x
+        self.rect.y = self.y
+        #sets the x and y values
+        # sets the size fo the pixel, the color, and the position and velocity
+        self.image.set_colorkey((255,255,255))
+        #removes the white in the image                
+        
+        print('wall initialized...')
+        print(self.rect.x)
+        print(self.rect.y)
+        #prints initialization information
+    
 
 class Particle(Sprite):
         
         def __init__(self, game, x, y, color):
+                self._layer = 5
                 #init runs only once at the start
                 self.groups = game.all_sprites, game.all_particles
                 # gets game class into this code
@@ -403,6 +451,7 @@ class Particle(Sprite):
 class Ores(Sprite):
         
         def __init__(self, game, x, y, ore):
+                self._layer = 2
                 #init runs only once at the start
                 self.groups = game.all_sprites, game.all_ores
                 # gets game class into this code
@@ -458,6 +507,7 @@ class Ores(Sprite):
 
 class Mob(Sprite):
         def __init__(self, game, x, y):
+            self._layer = 5
             print (x, y)
             #init runs only once at the start
             self.groups = game.all_sprites, game.all_mobs
@@ -492,12 +542,12 @@ class Mob(Sprite):
             # prints initialization informations
             self.image.set_colorkey((255,255,255))
             #removes white from image
+            self.playerdead= False
         def aggroing(self, obj):
             self.posxdiff = obj.pos.x - self.pos.x
             self.posydiff = obj.pos.y - self.pos.y
             self.posdiff = (self.posxdiff**2 + self.posydiff**2)**(1/2)
             if self.posdiff < TILESIZE*5:
-                 print ('trying to chase')
                  self.chase(obj)
             else:
                 self.acl = vec(0,0)
@@ -587,6 +637,13 @@ class Mob(Sprite):
                 #     print ('crossing +y border')
                 #     self.vel.y*=-1
                 #checks if the mob is leaving the screen
+                killing_player= pg.sprite.spritecollide(self, self.game.all_players, False)
+                if killing_player:
+                     if self.game.player.gettingkilled:
+                        if self.playerdead == False:
+                            self.game.player.explode()
+                            self.playerdead = True
+
                 self.acl = vec(0,0)
 
                 self.animate()
@@ -617,6 +674,7 @@ class Mob(Sprite):
             # makes the collison with walls on the y axis
 class Collectable(Sprite):  
         def __init__(self, game, x, y, collectable):
+                self._layer = 3
                 #init runs only once at the start
                 self.groups = game.all_sprites, game.all_collectables
                 # gets game class into this code
@@ -649,6 +707,7 @@ class Collectable(Sprite):
                 # loads the images for the sprite
 class Aggrorange(Sprite):
     def __init__(self, game, x, y, radius, enemy):
+        self._layer = 6
         self.groups = game.all_sprites, game.all_aggros
         #puts the sprite in groups
         print(x, y)
