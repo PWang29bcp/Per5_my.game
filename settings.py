@@ -10,6 +10,10 @@ FPS = 30
 #enemy settings
 ENEMY_SPEED = 1
 MOB_HIT_RECT = pg.Rect(0,0, TILESIZE-5, TILESIZE-5)
+MOB2_HIT_RECT = pg.Rect(0,0, TILESIZE-5, TILESIZE-5)
+RAM_HIT_RECT = pg.Rect(0,0, TILESIZE*2-5, TILESIZE*2-5)
+RAM_SPEED = 0.5
+RAM_FRIC = 0
 MOB_FRIC = -0.08
 
 #player settings

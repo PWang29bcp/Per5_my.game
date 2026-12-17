@@ -74,11 +74,11 @@ class Game:
         self.all_gateways = pg.sprite.LayeredUpdates()
         self.all_aggros = pg.sprite.LayeredUpdates()
         self.all_traps = pg.sprite.LayeredUpdates()
-        
+        self.now = pg.time.get_ticks()
         # puts all the sprites in groups so twe can give the groups properties
         for row, tiles in enumerate(self.map.data):
             for col, tile, in enumerate (tiles):
-                if tile == '1':
+                if tile == 'W':
                     ore = r.randint(1,15)
                     if ore == 1:
                         Wall(self,col,row)
@@ -87,13 +87,19 @@ class Game:
                         Wall(self,col,row)
                 if tile == 'P':
                     self.player = Player(self, col,row)
-                if tile == 'E':
+                    self.player.invulnrabilitytime = self.now
+                if tile == '1':
                     self.mob = Mob(self, col,row)
-                    self.aggro = Aggrorange (self, col, row, TILESIZE*5, self.mob)
+                    self.aggro = Aggrorange (self, col, row, TILESIZE*5, self.mob, 0)
+                if tile == '2':
+                    self.mob2 = Mob2(self,col,row)
+                    self.aggro = Aggrorange(self, col, row, TILESIZE*5, self.mob2, 0)
                 if tile == 'B':
                     Collectable(self, col,row,'battery')
                 if tile == "`":
                     Gateway(self,col,row)
+                if tile == "R":
+                    Ram(self,col,row, 'left')
         # checks the tile map for the characters and makes things based on the characters
 
         #reads the map text in order to put everything in the right place
@@ -121,7 +127,9 @@ class Game:
                 self.running = False
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_t:
-                    self.player.trapping = True
+                    if self.player.traps >= 1:
+                        self.player.traps -= 1
+                        self.player.trapping = True
         #allows you to quit out of the code, everything is an event
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
@@ -148,11 +156,21 @@ class Game:
         self.draw_text("Frames per second: "+ str(floor(1/self.dt)), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}",24, WHITE, WIDTH/2, HEIGHT/6)
         self.draw_text(f"Ores: {self.player.ores}",24, WHITE, WIDTH/10, HEIGHT/8)
+        self.draw_text(f"Traps: {self.player.traps}",24, WHITE, WIDTH/10, HEIGHT/10)
         # writes some text on the screen that track info
         pg.display.flip()
     def deathscreen(self):
         self.screen.fill(BLACK)
         self.draw_text("GAME OVER", 100, RED, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        pg.display.flip()
+        self.inputwaiting()
+    def show_start_screen(self):
+        # add music for start screen here...
+        pg.mixer.init()
+        self.screen.fill(BLACK)
+        self.draw_text("Peisho wang's robot game", 48, WHITE, WIDTH/2, HEIGHT/4)
+        self.draw_text("WASD to move, T to place down traps", 48, WHITE, WIDTH/2, HEIGHT/2)
         self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
         pg.display.flip()
         self.inputwaiting()
@@ -180,7 +198,7 @@ if __name__ == "__main__":
     #makes sure the file is the main file
     g = Game()
     # sets g to game, allows us to run the game
-
+g.show_start_screen()
 
 while g.running:
     if g.room == 1:
