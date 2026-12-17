@@ -22,12 +22,10 @@ def collide_with_walls(sprite, group, dir):
             if sprite.vel.x > 0:
             #the first hit that we hit
                 sprite.pos.x = hits[0].rect.left - sprite.hit_rect.width/2
-                #moves the sprite backwards based on the collision
-                print(f"I'm colliding with, {hits[0].x}")
-                print (sprite.pos)
+                #moves the sprite backwards based on the collision)
+                
             if sprite.vel.x<0:
                 sprite.pos.x = hits[0].rect.right+sprite.hit_rect.width/2
-                print(f"I'm colliding with, {hits[0].x}")
             #moves the sprite back to the initial position
             sprite.vel.x=0
             #resets the velocity to 0
@@ -96,8 +94,6 @@ class Player(Sprite):
         self.mines = 0
         #sets up some important variables things
         print('player initialized...')
-        print(self.rect.x)
-        print(self.rect.y)
         #prints the initial position
        
         #slows down the player when walking diagonally
@@ -120,7 +116,7 @@ class Player(Sprite):
 
 
     def summontrap(self):
-         Spiketrap(self.game, self.pos.x-16, self.pos.y-16)
+         self.game.trap = Spiketrap(self.game, self.pos.x-16, self.pos.y-16)
          self.trapping = False
     def explode(self):
         self.image = self.death_frame
@@ -161,6 +157,7 @@ class Player(Sprite):
                 print('trying to mine')
                 pg.sprite.spritecollide(self, self.game.all_ores, True)
                 self.ores += 1
+                self.game.ores+=1
                 # kills the ore and adds one to the count after time
 
         else:
@@ -212,7 +209,9 @@ class Player(Sprite):
             self.acl.y=PLAYER_SPEED
             #allows the player to go down using the down or s key, is also reverse
         if keys[pg.K_0]:
-            Mob(self.game , self.pos.x, self.pos.y)
+            self.game.room += 1
+            self.transporting = True
+            
         # some testing keys
         #change acceleration based on which key is pressed
     def get_aggrod(self):
@@ -253,8 +252,8 @@ class Player(Sprite):
             self.newroom()
             self.get_keys()
             now = pg.time.get_ticks()
-            if now - self.invulnrabilitytime > 1000:
-                    self.invulnrability = False
+            # if now - self.invulnrabilitytime > 1000:
+            #         self.invulnrability = False
             if self.trapping == True:
                 self.summontrap()
             #runs a bunch of programs
@@ -330,12 +329,11 @@ class Wall(Sprite):
                 self.image.set_colorkey((255,255,255))
                 #removes the white in the image             
                 print('wall initialized...')
-                print(self.rect.x)
-                print(self.rect.y)
                 #prints initialization information
         def load_images(self):
                 self.idle_frames = [self.spritesheet.get_image(0,TILESIZE*2,TILESIZE, TILESIZE)]
                 # loads the sprite info
+
         
 class Spiketrap(Sprite):
         def __init__(self, game, x, y):
@@ -360,6 +358,8 @@ class Spiketrap(Sprite):
                 self.rect.x = self.x
                 self.rect.y = self.y
                 self.image.set_colorkey((255,255,255))
+                self.used = False
+                self.actuallyused = False
                 #removes the white in the image                
                 #sets the x and y values
                 # sets the size fo the pixel, the color, and the position and velocity
@@ -373,10 +373,14 @@ class Spiketrap(Sprite):
         def update(self):
             self.killingmob = pg.sprite.spritecollide(self, self.game.all_mobs, False)
             if self.killingmob:
-                print ('killing mob')
-                self.image = self.spiked
-                self.image.set_colorkey((255,255,255))
-            
+                if self.game.mob.invulnrability == False:
+                    if self.used == False:
+                        print ('killing mob')
+                        self.image = self.spiked
+                        self.image.set_colorkey((255,255,255))
+                        self.actuallyused= True
+           
+        
                  
         # checks if player is crossing a transport barrier
         
@@ -390,7 +394,9 @@ class Gateway(Sprite) :
         # sets the game = to game
         self.image = pg.Surface((TILESIZE,TILESIZE))
         # sets the image size to the size of the time
-        self.image.fill(GREEN)
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.load_images()
+        self.image = self.spritesheet.get_image(TILESIZE*4,TILESIZE*2, TILESIZE, TILESIZE)
         #makes the color green
         self.rect = self.image.get_rect()
         #sets the shape to a rectangle
@@ -408,6 +414,9 @@ class Gateway(Sprite) :
         print(self.rect.x)
         print(self.rect.y)
         #prints initialization information
+    def load_images(self):
+        self.idle_frames = [self.spritesheet.get_image(TILESIZE*4,TILESIZE*2,TILESIZE, TILESIZE)]
+        # loads the sprite info
     
 
 class Particle(Sprite):
@@ -440,9 +449,7 @@ class Particle(Sprite):
                 self.countdown = Cooldown()
                 self.countdown.eventtime=floor(pg.time.get_ticks()/1000)
                 # makes the particles explode in a circle and them make them more random
-                print('particle initialized...')
-                print(self.rect.x)
-                print(self.rect.y)
+                
                 #prints initialization information
                 
         def update(self):
@@ -483,9 +490,7 @@ class Ores(Sprite):
                 # sets the size fo the pixel, the color, and the position and velocity
                 self.image.set_colorkey((255,255,255))
                 #removes the white in the image                
-                print('wall initialized...')
-                print(self.rect.x)
-                print(self.rect.y)
+                print('ore initialized...')
                 #prints initialization information
         def load_images(self, ore):
             if ore == 'iron':
@@ -543,6 +548,8 @@ class Mob(Sprite):
             self.current_frame = 0
             self.dying = 0
             self.exploding = False
+            self.invulnrability = True
+            self.invulnrabilitytime = 0
             #sets some imporant variables
             print(self.pos)
             print('mob initialized...')
@@ -665,11 +672,18 @@ class Mob(Sprite):
 
                 self.vel.x += self.acl.x
                 self.vel.y += self.acl.y
+
+                now = pg.time.get_ticks()
+                if now - self.invulnrabilitytime > 1000:
+                    self.invulnrability = False
                 #sets acceleration, friction, and its effect on velocity
                 self.gettingstabbed = pg.sprite.spritecollide(self, self.game.all_traps, False)
                 if self.gettingstabbed:
-                    print ('killing mob')
-                    self.explode()
+                    if self.invulnrability == False:
+                        if self.game.trap.used == False:
+                            print ('killing mob')
+                            self.explode()
+                            self.game.trap.used = True
 
                 
             self.rect.center=self.pos
@@ -714,6 +728,8 @@ class Mob2(Sprite):
             self.current_frame = 0
             self.dying = 0
             self.exploding = False
+            self.invulnrability = True
+            self.invulnrabilitytime = 0
             #sets some imporant variables
             print(self.pos)
             print('mob initialized...')
@@ -836,11 +852,17 @@ class Mob2(Sprite):
 
                 self.vel.x += self.acl.x
                 self.vel.y += self.acl.y
+                now = pg.time.get_ticks()
+                if now - self.invulnrabilitytime > 1000:
+                    self.invulnrability = False
                 #sets acceleration, friction, and its effect on velocity
                 self.gettingstabbed = pg.sprite.spritecollide(self, self.game.all_traps, False)
                 if self.gettingstabbed:
-                    print ('killing mob')
-                    self.explode()
+                    if self.invulnrability == False:
+                        if self.game.trap.used == False:
+                            print ('killing mob')
+                            self.explode()
+                            self.game.trap.used = True
 
                 
             self.rect.center=self.pos
@@ -931,88 +953,63 @@ class Ram(Sprite):
                     self.acl.y = -RAM_SPEED
                 if self.facing == "down":
                     self.acl.y = RAM_SPEED
-        def explode(self):
-            self.image = self.death_frame
-            self.now = pg.time.get_ticks()
-            self.dying = self.now
-            self.exploding = True
-            self.image.set_colorkey((255,255,255))
-            #instantiates the death animation
             
 
             
 
         def update(self):
-            if self.exploding == True:
-                self.now = pg.time.get_ticks()
-                self.dyingtime = self.now-self.dying
-                if self.dyingtime>1000: 
-                    print('im dying!!!!')
-                    self.kill()
-                # makes sure the mob dies after some amount of seconds
-                for i in range (10): 
-                    self.explodycolors = ['RED','ORANGE','YELLOW']
-                    self.color = r.choice(self.explodycolors)
-                    Particle(self.game, self.pos.x, self.pos.y, self.color)
-                    #makes particles when the mob dies
-                # also makes sure almost all other programs stop running
-                
-                    
+                                
 
                     
-            else:
-                # if (self.pos.x >= WIDTH-TILESIZE):
-                #     print ('crossing +x border')
-                #     self.vel.x *= -1
-                
-                # if (self.pos.x <= 0):
-                #     print ('crossing -x border')
-                #     self.vel.x*=-1
+            # if (self.pos.x >= WIDTH-TILESIZE):
+            #     print ('crossing +x border')
+            #     self.vel.x *= -1
+            
+            # if (self.pos.x <= 0):
+            #     print ('crossing -x border')
+            #     self.vel.x*=-1
 
-                # if (self.pos.y >= HEIGHT-TILESIZE):
-                #     print ('crossing -y border')
-                #     self.vel.y*=-1
-                    
-                # if (self.pos.y <= 0):
-                #     print ('crossing +y border')
-                #     self.vel.y*=-1
-                #checks if the mob is leaving the screen
-                if self.turning == True:
-                    self.image= pg.transform.rotate(self.image, 180)
-                    self.turning = False
-                killing_player= pg.sprite.spritecollide(self, self.game.all_players, False)
-                if killing_player:
-                     if self.game.player.invulnrability == False:
-                        if self.game.player.gettingkilled:
-                            if self.playerdead == False:
-                                self.game.player.explode()
-                                self.playerdead = True
-                hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
-                if hits:    
-                    if self.charging == True:
-                        if self.facing == "left":
-                            self.pos.x+= 10
-                            self.facing = "right"
-                        elif self.facing == "right":
-                            self.facing = "left"
-                            self.pos.x +=10
-                        elif self.facing == "up":
-                            self.facing = "down"
-                        elif self.facing == "down":
-                            self.facing = "up"
-                        self.turning = True
-                        self.charging = False
-                self.acl = vec(0,0)
-                self.chase()
-                self.aggroing(self.game.player)
-                #sets the position
-                self.vel.x += self.acl.x
-                self.vel.y += self.acl.y
-                #sets acceleration, friction, and its effect on velocity
-                self.gettingstabbed = pg.sprite.spritecollide(self, self.game.all_traps, False)
-                if self.gettingstabbed:
-                    print ('killing mob')
-                    self.explode()
+            # if (self.pos.y >= HEIGHT-TILESIZE):
+            #     print ('crossing -y border')
+            #     self.vel.y*=-1
+                
+            # if (self.pos.y <= 0):
+            #     print ('crossing +y border')
+            #     self.vel.y*=-1
+            #checks if the mob is leaving the screen
+            if self.turning == True:
+                self.image= pg.transform.rotate(self.image, 180)
+                self.turning = False
+            killing_player= pg.sprite.spritecollide(self, self.game.all_players, False)
+            if killing_player:
+                if self.game.player.invulnrability == False:
+                    if self.game.player.gettingkilled:
+                        if self.playerdead == False:
+                            self.game.player.explode()
+                            self.playerdead = True
+            hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
+            if hits:    
+                if self.charging == True:
+                    if self.facing == "left":
+                        self.pos.x+= 10
+                        self.facing = "right"
+                    elif self.facing == "right":
+                        self.facing = "left"
+                        self.pos.x -=10
+                    elif self.facing == "up":
+                        self.facing = "down"
+                    elif self.facing == "down":
+                        self.facing = "up"
+                    self.turning = True
+                    self.charging = False
+            self.acl = vec(0,0)
+            self.chase()
+            self.aggroing(self.game.player)
+            #sets the position
+            self.vel.x += self.acl.x
+            self.vel.y += self.acl.y
+            #sets acceleration, friction, and its effect on velocity
+                
 
                 
             self.rect.center=self.pos

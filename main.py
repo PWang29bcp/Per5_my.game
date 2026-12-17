@@ -36,13 +36,21 @@ class Game:
         self.running = True
         self.playing = True
         self.room = int()
+        self.ores = 0
         print('self.room = ',self.room)
         
         if self.room == 1:
             self.loadedroom = 'room1.txt'
+        elif self.room == 2:
+            self.loadedroom = 'room2.txt'
+        elif self.room ==3:
+            self.loadedroom = 'room3.txt'
+        elif self.room == 4:
+            self.loadedroom = 'roomfinal.txt'
         else:
             self.loadedroom = 'startingroom.txt'
             self.room = 0
+        self.spawningmobs = True
         
         
         #promps the program to start running
@@ -100,6 +108,32 @@ class Game:
                     Gateway(self,col,row)
                 if tile == "R":
                     Ram(self,col,row, 'left')
+                if tile == "T":
+                    self.trap = Spiketrap(self,col*TILESIZE,row*TILESIZE)
+                if self.room >= 4:
+                    if self.spawningmobs == True:
+                        mob1x = r.randint(2,31)
+                        mob1y = r.randint(14,20)
+                        self.mob = Mob(self,mob1x, mob1y)
+                        self.aggro = Aggrorange(self,mob1x,mob1y, TILESIZE*5, self.mob, 0)
+                        mob2x = r.randint(2,31)
+                        mob2y = r.randint(14,20)
+                        if mob2x != mob1x:
+                            if mob2y != mob1y:
+                                self.mob2 = Mob2(self,mob2x,mob2y)
+                                self.aggro = Aggrorange(self, mob2x, mob2y, TILESIZE*5, self.mob2, 0)
+                        trap1x = r.randint(2,31)
+                        trap1y = r.randint(14,20)
+                        if trap1x != mob1x or mob2x:
+                            if trap1y != mob2y or mob1y:
+                                self.trap = Spiketrap(self, trap1x*TILESIZE, trap1y*TILESIZE)
+                        trap2x = r.randint(2,31)
+                        trap2y = r.randint(14,20)
+                        if trap2x != mob1x or mob2x or trap1x:
+                            if trap2y != mob2y or mob1y or trap1x:
+                                self.trap = Spiketrap(self, trap2x*TILESIZE, trap2y*TILESIZE)
+                        self.spawningmobs = False
+                        
         # checks the tile map for the characters and makes things based on the characters
 
         #reads the map text in order to put everything in the right place
@@ -154,9 +188,10 @@ class Game:
         self.all_sprites.draw(self.screen)  
         # sets the backround color and draws the sprites
         self.draw_text("Frames per second: "+ str(floor(1/self.dt)), 24, WHITE, WIDTH/2, HEIGHT/4)
-        self.draw_text(f"Coins: {self.player.coins}",24, WHITE, WIDTH/2, HEIGHT/6)
-        self.draw_text(f"Ores: {self.player.ores}",24, WHITE, WIDTH/10, HEIGHT/8)
-        self.draw_text(f"Traps: {self.player.traps}",24, WHITE, WIDTH/10, HEIGHT/10)
+        self.draw_text(f"Ores: {self.ores}",24, WHITE, WIDTH/10, HEIGHT/8)
+        self.draw_text(f"Traps: {self.player.traps}",24, WHITE, WIDTH/10, HEIGHT/12)
+        self.draw_text(f"Room: {self.room+1}",24, WHITE, WIDTH/10, HEIGHT/18)
+
         # writes some text on the screen that track info
         pg.display.flip()
     def deathscreen(self):
@@ -175,7 +210,7 @@ class Game:
         pg.display.flip()
         self.inputwaiting()
     def loadingscreen(self):
-        self.screen.fill(BLACK)
+        # self.screen.fill(BLACK)
         self.draw_text("loading new level", 100, BLUE, WIDTH / 2, HEIGHT / 2)
         self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
         pg.display.flip()
@@ -201,8 +236,15 @@ if __name__ == "__main__":
 g.show_start_screen()
 
 while g.running:
+    g.spawningmobs = True
     if g.room == 1:
         g.loadedroom = 'room1.txt'
+    if g.room == 2:
+        g.loadedroom = 'room2.txt'
+    if g.room ==3:
+        g.loadedroom = 'room3.txt'
+    if g.room >= 4:
+        g.loadedroom = 'roomfinal.txt'
     g.new(g.loadedroom)
     g.run()
     if g.player.gameover == True:
