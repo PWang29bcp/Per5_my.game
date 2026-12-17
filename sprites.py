@@ -208,8 +208,20 @@ class Player(Sprite):
             
             self.acl.y=PLAYER_SPEED
             #allows the player to go down using the down or s key, is also reverse
-        if keys[pg.K_0]:
-            self.game.room += 1
+        if keys[pg.K_1]:
+            self.game.room = 0
+            self.transporting = True
+        if keys[pg.K_2]:
+            self.game.room = 1
+            self.transporting = True
+        if keys[pg.K_3]:
+            self.game.room = 2
+            self.transporting = True
+        if keys[pg.K_4]:
+            self.game.room = 3
+            self.transporting = True
+        if keys[pg.K_5]:
+            self.game.room = 4
             self.transporting = True
             
         # some testing keys
@@ -1062,7 +1074,7 @@ class Collectable(Sprite):
                 # loads the images for the sprite
 class Aggrorange(Sprite):
     def __init__(self, game, x, y, radius, enemy, circle):
-        self._layer = 2
+        self._layer = 6
         self.groups = game.all_sprites, game.all_aggros
         #puts the sprite in groups
         print(x, y)

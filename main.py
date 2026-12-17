@@ -238,6 +238,8 @@ g.show_start_screen()
 
 while g.running:
     g.spawningmobs = True
+    if g.room == 0 :
+        g.loadedroom = "startingroom.txt"
     if g.room == 1:
         g.loadedroom = 'room1.txt'
     if g.room == 2:
@@ -250,6 +252,7 @@ while g.running:
     g.run()
     if g.player.gameover == True:
         g.room = 0
+        g.ores = 0
         g.deathscreen()
     if g.player.transporting == True:
         g.loadingscreen()
