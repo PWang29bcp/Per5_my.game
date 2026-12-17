@@ -252,8 +252,8 @@ class Player(Sprite):
             self.newroom()
             self.get_keys()
             now = pg.time.get_ticks()
-            # if now - self.invulnrabilitytime > 1000:
-            #         self.invulnrability = False
+            if now - self.invulnrabilitytime > 1000:
+                    self.invulnrability = False
             if self.trapping == True:
                 self.summontrap()
             #runs a bunch of programs

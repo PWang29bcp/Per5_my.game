@@ -207,10 +207,11 @@ class Game:
         self.draw_text("Peisho wang's robot game", 48, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text("WASD to move, T to place down traps", 48, WHITE, WIDTH/2, HEIGHT/2)
         self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        self.draw_text("Get as many ores as you can!",75, WHITE, WIDTH / 2, HEIGHT * 7/ 12)
         pg.display.flip()
         self.inputwaiting()
     def loadingscreen(self):
-        # self.screen.fill(BLACK)
+        self.screen.fill(BLACK)
         self.draw_text("loading new level", 100, BLUE, WIDTH / 2, HEIGHT / 2)
         self.draw_text("Press a key to start", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
         pg.display.flip()
